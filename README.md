@@ -1,8 +1,8 @@
-# FotoVault
+# Obscura
 
 **Copias de seguridad cifradas con AES-256, 7-Zip y volúmenes independientes.**
 
-FotoVault es una herramienta escrita en Bash para crear copias de seguridad cifradas de colecciones de fotografías y otros archivos personales.
+Obscura es una herramienta escrita en Bash para crear copias de seguridad cifradas de colecciones de fotografías y otros archivos personales.
 
 Utiliza 7-Zip para cifrar los datos, ocultar los nombres de archivos y directorios y dividir las copias de seguridad en volúmenes de tamaño configurable.
 
@@ -22,7 +22,7 @@ Su objetivo es sencillo: poder utilizar servicios de almacenamiento en la nube s
 
 ## Requisitos
 
-FotoVault está pensado para sistemas Linux y necesita:
+Obscura está pensado para sistemas Linux y necesita:
 
 - Bash.
 - 7-Zip (`7zz` o `7z`).
@@ -47,25 +47,25 @@ También necesitarás instalar una versión compatible de 7-Zip que proporcione 
 Clona el repositorio:
 
 ```bash
-git clone https://github.com/TU_USUARIO/FotoVault.git
-cd FotoVault
+git clone https://github.com/S3RGI09/obscura.git
+cd Obscura
 ```
 
 Dale permisos de ejecución al script:
 
 ```bash
-chmod 700 fotovault.sh
+chmod 700 obscura.sh
 ```
 
 Ejecuta la herramienta:
 
 ```bash
-./fotovault.sh
+./obscura.sh
 ```
 
 ## Configuración
 
-Antes de utilizar FotoVault, hay que modificar algunos parámetros al principio de `fotovault.sh`.
+Antes de utilizar Obscura, hay que modificar algunos parámetros al principio de `obscura.sh`.
 
 ### 1. Directorio de origen
 
@@ -76,7 +76,7 @@ SOURCE_DIR="/home/USER/Imágenes/"
 ```
 Sustituye el texto por tu ruta a tus fotos.
 
-FotoVault utilizará esta carpeta para crear el archivo cifrado, sin modificar los originales.
+Obscura utilizará esta carpeta para crear el archivo cifrado, sin modificar los originales.
 
 ### 2. Directorio de salida
 
@@ -127,9 +127,9 @@ El valor predeterminado es `3900m`, manteniendo cada volumen por debajo de 4 GiB
 La implementación actual utiliza una contraseña de 64 caracteres:
 
 ```bash
-PASSWORD="$(cat <<'FOTOVAULT_PASSWORD'
+PASSWORD="$(cat <<'OBSCURA_PASSWORD'
 TU_CONTRASEÑA_AQUI
-FOTOVAULT_PASSWORD
+OBSCURA_PASSWORD
 )"
 ```
 
@@ -142,7 +142,7 @@ Sustituye el texto de ejemplo por una contraseña aleatoria generada con un gest
 
 ## Funcionamiento
 
-FotoVault sigue un proceso de creación y verificación antes de publicar una copia de seguridad.
+Obscura sigue un proceso de creación y verificación antes de publicar una copia de seguridad.
 
 ### 1. Prueba previa
 
@@ -188,7 +188,7 @@ Permite detectar modificaciones no autorizadas del manifiesto.
 
 ### 4. Verificación
 
-FotoVault comprueba:
+Obscura comprueba:
 
 1. Que todos los volúmenes estén presentes.
 2. Que los hashes SHA-256 sean correctos.
@@ -201,7 +201,7 @@ Si algo falla, conserva el directorio temporal para facilitar el diagnóstico.
 
 ### 5. Extracción
 
-Durante la recuperación, FotoVault:
+Durante la recuperación, Obscura:
 
 1. Comprueba que están todos los volúmenes.
 2. Verifica el HMAC.
@@ -215,7 +215,7 @@ Al ejecutar el programa aparece el siguiente menú:
 
 ```text
 ======================================
-              FOTOVAULT
+              OBSCURA
 ======================================
 
 1) Crear archivo cifrado
@@ -251,7 +251,7 @@ El número de volúmenes dependerá del tamaño de los archivos originales.
 
 ## Consideraciones de seguridad
 
-FotoVault está diseñado para proteger archivos almacenados en servicios de nube que no necesariamente consideramos de confianza.
+Obscura está diseñado para proteger archivos almacenados en servicios de nube que no necesariamente consideramos de confianza.
 
 Sin embargo, el cifrado no elimina todos los riesgos:
 
@@ -262,11 +262,11 @@ Sin embargo, el cifrado no elimina todos los riesgos:
 - Ten en cuenta que el tamaño y el número de volúmenes siguen siendo visibles.
 - Guarda una copia independiente de los manifiestos si quieres disponer de una referencia de integridad externa.
 
-FotoVault no protege frente a un ordenador comprometido mientras se cifran o descifran los archivos.
+Obscura no protege frente a un ordenador comprometido mientras se cifran o descifran los archivos.
 
 ## Mi experiencia personal
 
-Desarrollé FotoVault por una necesidad bastante concreta.
+Desarrollé Obscura por una necesidad bastante concreta.
 
 Utilizo este script para subir copias de seguridad de mis fotografías personales a **TeraBox**, aprovechando el terabyte de almacenamiento gratuito que ofrece el servicio.
 
@@ -276,7 +276,7 @@ Por eso decidí cifrarlo todo localmente antes de subirlo.
 
 De esta manera, TeraBox únicamente recibe volúmenes cifrados, sin acceso directo al contenido original.
 
-Esta es la razón principal por la que desarrollé FotoVault: **aprovechar el almacenamiento gratuito en la nube sin renunciar al control sobre la privacidad de mis copias de seguridad.**
+Esta es la razón principal por la que desarrollé Obscura: **aprovechar el almacenamiento gratuito en la nube sin renunciar al control sobre la privacidad de mis copias de seguridad.**
 
 ## Licencia
 
