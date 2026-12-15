@@ -249,6 +249,11 @@ digest = hmac.new(
     b"Obscura-HMAC-SHA256-v1" + data,
     hashlib.sha256
 ).hexdigest()
+legacy_digest = hmac.new(
+    key,
+    b"FotoVault-HMAC-SHA256-v1" + data,
+    hashlib.sha256
+).hexdigest()
 
 if mode == "create":
     with open(destination, "w", encoding="ascii") as f:
@@ -267,7 +272,8 @@ elif mode == "verify":
         print("ERROR: Formato HMAC incorrecto.")
         sys.exit(1)
 
-    if not hmac.compare_digest(fields[0], digest):
+    if not (hmac.compare_digest(fields[0], digest) or
+            hmac.compare_digest(fields[0], legacy_digest)):
         print("ERROR: HMAC incorrecto.")
         sys.exit(1)
 
