@@ -1,82 +1,100 @@
-# Obscura 2.0.3
+# Obscura
 
-**A clean, interactive terminal utility for encrypted, verifiable archives.**
+**Encrypted archives. Verifiable backups. A focused terminal workflow.**
 
-Obscura creates encrypted 7z backups with AES-256, encrypted filenames, optional compression, configurable split volumes and integrity verification.
+Obscura is a Python command-line utility for creating, verifying and restoring encrypted 7-Zip archives. It combines AES-256 archive encryption, encrypted filenames, optional compression, split volumes and integrity checks.
 
-> Version 2.0.3 is the current Python-based release. Obscura is maintained as a single Python application.
+![Version](https://img.shields.io/badge/version-2.0.3-blue)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
+
+> Obscura 2.0.3 is the current Python-based release. The application is maintained as a single Python script.
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Archive workflow](#archive-workflow)
+- [Security model and recommendations](#security-model-and-recommendations)
+- [Output structure](#output-structure)
+- [Limitations](#limitations)
+- [License](#license)
 
 ## Features
 
-- Interactive folder browser — choose exactly which directory to protect.
-- Passphrases of **3 characters or more**. No hard-coded 64-character secret.
-- Hidden passphrase input and confirmation.
-- AES-256 encryption through 7-Zip, including encrypted archive headers / filenames.
-- Optional compression, with levels 1–9. Compression can also be disabled.
-- Split archives by volume size (for example 700M, 2G, 4G) or keep one unlimited archive.
-- Pre-flight preview: file count, total data size, compression settings, volume size and estimated number of parts.
-- SHA-256 checksums for every archive volume.
-- HMAC-SHA256 authenticated manifest, with a scrypt-derived key.
-- Verify and restore workflows.
+- Interactive directory selection.
+- Hidden passphrase entry and confirmation.
+- AES-256 encryption provided by 7-Zip.
+- Encrypted archive headers and filenames.
+- Optional compression, with configurable levels.
+- Split archives using a configurable volume size, or create a single archive.
+- Pre-creation summary of source size, file count and archive settings.
+- SHA-256 checksums for archive volumes.
+- HMAC-SHA256 authentication for the manifest, using a key derived with scrypt.
+- Separate create, verify and restore workflows.
 - No third-party Python packages required.
 
 ## Requirements
 
-- Linux, macOS or Windows with a terminal (the folder picker and terminal styling work best on Linux).
-- Python 3.10+
-- 7-Zip: `7zz` or `7z` available on `PATH`.
+- Python 3.10 or later.
+- 7-Zip installed and available on `PATH` as `7zz` or `7z`.
+- Linux, macOS or Windows with a terminal.
 
-Debian / Ubuntu:
+On Debian or Ubuntu:
 
 ```bash
 sudo apt update
 sudo apt install python3 7zip
 ```
 
-Depending on your distribution, the executable may be named 7zz or 7z.
+Package names and the executable name may vary by distribution.
 
-## Quick start
+## Installation
 
 ```bash
 git clone https://github.com/S3RGI09/obscura.git
 cd obscura
-chmod +x obscura.py
+```
+
+Start the application:
+
+```bash
 python3 obscura.py
 ```
 
-The main menu offers:
+## Quick start
 
-1. **Create encrypted archive** — browse to a source folder, configure the archive and review a preview before starting.
-2. **Restore archive** — verify the manifest and volumes, test the archive, then extract to a destination.
-3. **Verify archive** — check HMAC, SHA-256 and the encrypted 7z archive without extracting.
-4. **Exit**.
+The interactive menu provides three main operations:
 
-## Encryption options
+1. **Create encrypted archive** — select a source directory, configure compression and volume size, then review the pre-flight summary.
+2. **Restore archive** — verify the archive metadata and volumes before testing and extracting the archive.
+3. **Verify archive** — authenticate the manifest and check the archive volumes without extracting them.
 
-### Passphrase
+Follow the prompts in the terminal to complete the selected workflow.
 
-Obscura accepts any passphrase with at least 3 characters. It asks for the passphrase without echoing it and asks for confirmation when creating a backup.
+## Archive workflow
 
-**Security note:** the 3-character minimum is a usability floor, not a recommendation. A short or common passphrase can be guessed. Prefer a long, unique passphrase (ideally 16+ random characters or several randomly selected words) and keep it in a password manager.
+### Passphrases
 
-7-Zip is invoked with its password prompt rather than putting the passphrase in the process command line. Obscura supplies the passphrase for archive creation, testing and extraction without exposing it as a command-line argument. On Windows, 7-Zip remains attached to the console and asks for the password interactively.
+Obscura accepts passphrases of at least three characters. This is a minimum input requirement, **not** a recommended security strength.
+
+Use a long, unique passphrase generated by a password manager. A practical target is at least 16 random characters or several randomly selected words. Store it separately from the backup.
+
+The application uses 7-Zip's password prompt rather than placing the passphrase directly in the command-line arguments.
 
 ### Compression
 
-Choose whether to compress data:
+Compression can be disabled or enabled with a configurable level from 1 to 9. Disabling compression is often preferable for media and files that are already compressed. Higher compression levels can take longer and use more system resources.
 
-- **Disabled** — fastest and appropriate for already-compressed photos, videos, archives and many media files.
-- **Enabled** — choose a 1–9 compression level. Higher levels can take considerably longer and use more memory.
+### Split volumes
 
-### Volume size
+Archives can be written as one file or divided into volumes, for example `700M`, `2G` or `4G`. The displayed part count is an estimate; compression and archive metadata affect the final output.
 
-Choose a maximum size for each archive part, such as 700M, 2G or 4G, or choose `none` for one archive without splitting.
+## Output structure
 
-The preview estimates the number of parts using the source size. This is an estimate: compression, archive metadata and volume boundaries can change the final count.
-
-## Output layout
-
-A typical backup folder looks like:
+A split archive may look like this:
 
 ```text
 obscura-backup/
@@ -87,20 +105,31 @@ obscura-backup/
 └── OBSCURA-MANIFEST.hmac
 ```
 
-The manifest records each volume's filename, size and SHA-256 digest. The HMAC authenticates the manifest using a key derived from the passphrase with scrypt.
+The manifest records volume names, sizes and SHA-256 digests. Its HMAC authenticates the manifest using a key derived from the passphrase with scrypt.
 
-Keep the manifest and HMAC files with the volumes. Do not edit them manually. Obscura verifies the HMAC before trusting the manifest, then checks each volume's size and SHA-256 digest.
+Keep all archive volumes and both manifest files together. Do not edit the manifest or HMAC manually. Verification checks the authenticated manifest and the recorded volume data before restoration.
 
-## Important security and recovery notes
+## Security model and recommendations
 
-- **Do not lose your passphrase.** Without it, the encrypted archive cannot be restored.
-- Keep a second copy of the passphrase somewhere safe and separate from the backup.
-- A 3-character passphrase is accepted because the application allows it, but it is not suitable protection for sensitive data.
-- Archive encryption does not protect files while they are open on your computer.
-- Keep multiple backups and periodically test restoration.
-- The number and approximate size of volumes remain visible.
-- Obscura does not delete or modify source files.
+Obscura relies on 7-Zip for archive encryption and uses a separate authenticated manifest to detect changes to the archive set.
+
+- **Protect the passphrase.** Losing it can make the backup unrecoverable.
+- **Use a strong, unique passphrase.** The three-character minimum is not suitable protection for sensitive data.
+- **Keep the passphrase separate from the archive.**
+- **Maintain multiple backups.** A single encrypted archive is not a complete backup strategy.
+- **Test restoration periodically.** A successful creation process is not a substitute for a recovery test.
+- **Protect the source system.** Encryption does not protect files while they are open or accessible on an unlocked machine.
+- **Keep the manifest and every volume.** Missing or modified components can prevent verification or restoration.
+
+Obscura does not delete or modify the original source files.
+
+## Limitations
+
+- Obscura requires a compatible 7-Zip executable on the system.
+- Volume counts and sizes shown before creation are estimates.
+- Archive encryption does not protect data after it has been extracted.
+- Security depends on the strength and secrecy of the passphrase and on the integrity of the host system.
 
 ## License
 
-MIT. See LICENSE.
+MIT. See [LICENSE](LICENSE).
