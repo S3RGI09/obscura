@@ -14,11 +14,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+      - name: Install Qt system libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
       - name: Install desktop dependency
         run: python -m pip install --upgrade pip PySide6
       - name: Compile Python sources
         run: python -m compileall -q obscura.py desktop launch-obscura-desktop.py
-      - name: Import desktop application (headless)
+      - name: Instantiate desktop window (headless)
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -c "from PySide6.QtWidgets import QApplication; from desktop.app import ObscuraWindow; app = QApplication([]); window = ObscuraWindow(); print('Desktop UI smoke test OK')"
