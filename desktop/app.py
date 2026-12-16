@@ -162,7 +162,7 @@ class ObscuraWindow(QMainWindow):
             fields.addWidget(widget, row, 1)
             widgets[key] = widget
 
-        def path_field(row, label, key, directory=True):
+        def path_field(row, label, key):
             wrap = QWidget()
             line = QLineEdit()
             line.setPlaceholderText("Choose a folder…")
@@ -172,9 +172,9 @@ class ObscuraWindow(QMainWindow):
             h.setContentsMargins(0, 0, 0, 0)
             h.addWidget(line, 1)
             h.addWidget(browse)
-            add_row(row, label, key, line)
-            fields.removeWidget(fields.itemAtPosition(row, 1).widget())
+            fields.addWidget(QLabel(label), row, 0)
             fields.addWidget(wrap, row, 1)
+            widgets[key] = line
 
         row = 0
         if operation == "create":
