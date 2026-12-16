@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 MANIFEST = "OBSCURA-MANIFEST.json"
 SIGNATURE = "OBSCURA-MANIFEST.hmac"
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 1 << 14, 8, 1
@@ -164,15 +164,60 @@ def derive_key(password: str, salt: bytes) -> bytes:
 
 def run_7zip(binary: str, args: list[str], password: str,
               cwd: Path | None = None) -> None:
-    # Keep the passphrase out of argv: feed it to 7-Zip's hidden -p prompt
-    # through stdin so create, test and extract all use the same secret.
-    result = subprocess.run(
-        [binary, *args, "-p"],
-        cwd=cwd,
-        input=(password + "\n").encode("utf-8"),
+    command = [binary, *args, "-p"]
+
+    if os.name == "nt":
+        # Windows does not provide the stdlib pty module. Keep 7-Zip's
+        # password prompt attached to the user's console instead of putting
+        # the secret in argv; the user enters it when 7-Zip asks.
+        result = subprocess.run(command, cwd=cwd)
+        if result.returncode != 0:
+            raise RuntimeError(f"7-Zip exited with status {result.returncode}.")
+        return
+
+    # 7-Zip reads its hidden password from a terminal, not a redirected pipe.
+    # Give it a pseudo-terminal and answer the password prompt there. This
+    # keeps the passphrase out of argv and avoids asking the user twice.
+    import pty
+    import select
+
+    master, slave = pty.openpty()
+    process = subprocess.Popen(
+        command, cwd=cwd, stdin=slave, stdout=slave, stderr=slave,
+        close_fds=True,
     )
-    if result.returncode != 0:
-        raise RuntimeError(f"7-Zip exited with status {result.returncode}.")
+    os.close(slave)
+    prompt_buffer = ""
+    prompts_answered = 0
+
+    try:
+        while True:
+            ready, _, _ = select.select([master], [], [], 0.1)
+            if ready:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                sys.stdout.buffer.write(chunk)
+                sys.stdout.buffer.flush()
+                prompt_buffer = (prompt_buffer + chunk.decode("utf-8", errors="ignore"))[-512:]
+                lowered = prompt_buffer.lower()
+                if ("password" in lowered and
+                        ("enter" in lowered or "reenter" in lowered or "re-enter" in lowered)):
+                    os.write(master, (password + "\\n").encode("utf-8"))
+                    prompts_answered += 1
+                    prompt_buffer = ""
+            elif process.poll() is not None:
+                break
+
+        return_code = process.wait()
+    finally:
+        os.close(master)
+
+    if return_code != 0:
+        raise RuntimeError(f"7-Zip exited with status {return_code}.")
 
 
 def sha256_file(path: Path) -> str:
@@ -299,7 +344,7 @@ def encrypt(binary: str) -> None:
         args.append(f"-v{volume_arg}")
     args.extend([str(archive_path), source.name])
     section("Encrypting")
-    print("  Supplying the confirmed passphrase securely to 7-Zip...")
+    print("  Passing the confirmed passphrase through a private terminal session...")
     try:
         run_7zip(binary, args, password, cwd=source.parent)
         volumes = volume_files(output, archive_path.name)
