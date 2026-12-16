@@ -89,7 +89,7 @@ python launch-obscura-desktop.py
 
 On Windows, activate the environment with `.venv\\Scripts\\activate`.
 
-The current development build includes a dashboard, encrypted backup creation, manifest and volume verification, archive testing, and verified restoration. See [desktop/README.md](desktop/README.md) for details.
+The current development build includes a dashboard, encrypted backup creation, manifest and volume verification, archive testing, and verified restoration. Desktop archive operations currently work on Linux and macOS; Windows GUI password handling is not ready yet. See [desktop/README.md](desktop/README.md) for details.
 
 ## Quick start
 
@@ -153,7 +153,7 @@ Obscura does not delete or modify the original source files.
 ## Limitations
 
 - The desktop interface is an early development build. Test it with non-critical data before relying on it for important backups.
-
+- Desktop archive operations are currently supported on Linux and macOS. Use the stable CLI on Windows until secure GUI password handling is implemented.
 - Obscura requires a compatible 7-Zip executable on the system.
 - Volume counts and sizes shown before creation are estimates.
 - Archive encryption does not protect data after it has been extracted.
