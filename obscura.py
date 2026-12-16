@@ -162,10 +162,10 @@ def derive_key(password: str, salt: bytes) -> bytes:
                           n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P, dklen=32)
 
 
-def run_7zip(binary: str, args: list[str]) -> None:
+def run_7zip(binary: str, args: list[str], cwd: Path | None = None) -> None:
     # "-p" without a value triggers 7-Zip's hidden interactive prompt.
     # The passphrase is never placed in the process argument list.
-    result = subprocess.run([binary, *args, "-p"])
+    result = subprocess.run([binary, *args, "-p"], cwd=cwd)
     if result.returncode != 0:
         raise RuntimeError(f"7-Zip exited with status {result.returncode}.")
 
@@ -266,7 +266,7 @@ def encrypt(binary: str) -> None:
     archive_name = re.sub(r"[^A-Za-z0-9._-]", "-", archive_name).strip(".-")
     if not archive_name:
         raise RuntimeError("Archive name is empty.")
-    if output == source or source in output.parents or output in source.parents:
+    if output == source or source in output.parents:
         raise RuntimeError("Choose an output directory outside the source folder.")
     if output.exists() and any(output.iterdir()):
         raise RuntimeError("Output directory already exists and is not empty.")
@@ -293,9 +293,9 @@ def encrypt(binary: str) -> None:
         args.append(f"-v{volume_arg}")
     args.extend([str(archive_path), source.name])
     section("Encrypting")
-    print("  7-Zip will securely prompt for the archive passphrase.")
+    print("  When 7-Zip prompts, enter the SAME passphrase you confirmed above.")
     try:
-        run_7zip(binary, args)
+        run_7zip(binary, args, cwd=source.parent)
         volumes = volume_files(output, archive_path.name)
         if not volumes:
             raise RuntimeError("7-Zip finished but no archive volumes were found.")
