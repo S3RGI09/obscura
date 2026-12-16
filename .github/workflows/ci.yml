@@ -21,4 +21,4 @@ jobs:
       - name: Import desktop application (headless)
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -c "from desktop.app import ObscuraWindow; from desktop.workers import OperationWorker; print('Desktop imports OK')"
+        run: python -c "from PySide6.QtWidgets import QApplication; from desktop.app import ObscuraWindow; app = QApplication([]); window = ObscuraWindow(); print('Desktop UI smoke test OK')"
