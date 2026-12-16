@@ -1,5 +1,7 @@
 # Obscura
 
+[![CI](https://github.com/S3RGI09/obscura/actions/workflows/ci.yml/badge.svg)](https://github.com/S3RGI09/obscura/actions/workflows/ci.yml)
+
 **Encrypted archives. Verifiable backups. A focused terminal workflow.**
 
 Obscura is a Python command-line utility for creating, verifying and restoring encrypted 7-Zip archives. It combines AES-256 archive encryption, encrypted filenames, optional compression, split volumes and integrity checks.
@@ -133,3 +135,10 @@ Obscura does not delete or modify the original source files.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Project resources
+
+- [Changelog](CHANGELOG.md)
+- [Contributing guidelines](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
