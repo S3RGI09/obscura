@@ -63,7 +63,7 @@ def run_7zip_gui(binary: str, args: list[str], password: str, cwd: Path | None =
                     "password" in lowered
                     and any(word in lowered for word in ("enter", "reenter", "re-enter", "verify"))
                 ):
-                    os.write(master, (password + "\\n").encode("utf-8"))
+                    os.write(master, (password + "\n").encode("utf-8"))
                     prompt_buffer = ""
             elif process.poll() is not None:
                 break
@@ -141,7 +141,7 @@ class OperationWorker(QThread):
         core.write_integrity(output, archive.name, volumes, o["password"])
         self.progress.emit("Testing the encrypted archive…")
         run_7zip_gui(binary, ["t", str(volumes[0])], o["password"])
-        return f"Backup created and tested successfully.\\n\\n{output}\\n\\n{len(volumes)} volume(s) · {count:,} files"
+        return f"Backup created and tested successfully.\n\n{output}\n\n{len(volumes)} volume(s) · {count:,} files"
 
     def _verify(self, restore: bool) -> str:
         o = self.options
@@ -153,11 +153,11 @@ class OperationWorker(QThread):
         self.progress.emit("Testing the encrypted archive with 7-Zip…")
         run_7zip_gui(core.find_7zip(), ["t", str(volumes[0])], o["password"])
         if not restore:
-            return f"Backup verified successfully.\\n\\n{manifest.get('archive', 'Archive')}\\n{len(volumes)} volume(s) · HMAC-SHA256 and SHA-256 valid"
+            return f"Backup verified successfully.\n\n{manifest.get('archive', 'Archive')}\n{len(volumes)} volume(s) · HMAC-SHA256 and SHA-256 valid"
         destination = Path(o["destination"]).expanduser().resolve()
         if destination.exists() and any(destination.iterdir()):
             raise RuntimeError("The restore destination must be empty.")
         destination.mkdir(parents=True, exist_ok=True)
         self.progress.emit(f"Restoring files to {destination}…")
         run_7zip_gui(core.find_7zip(), ["x", str(volumes[0]), f"-o{destination}", "-y"], o["password"])
-        return f"Restore completed.\\n\\nFiles extracted to:\\n{destination}"
+        return f"Restore completed.\n\nFiles extracted to:\n{destination}"
