@@ -4,7 +4,7 @@
 
 Obscura creates encrypted 7z backups with AES-256, encrypted filenames, optional compression, configurable split volumes and integrity verification.
 
-> Version 2.0.3 is a redesigned Python CLI. The original Bash implementation remains available as `obscura.sh` for existing workflows.
+> Version 2.0.3 is the current Python-based release. Obscura is maintained as a single Python application.
 
 ## Features
 
@@ -59,7 +59,7 @@ Obscura accepts any passphrase with at least 3 characters. It asks for the passp
 
 **Security note:** the 3-character minimum is a usability floor, not a recommendation. A short or common passphrase can be guessed. Prefer a long, unique passphrase (ideally 16+ random characters or several randomly selected words) and keep it in a password manager.
 
-7-Zip is invoked with its interactive -p prompt rather than putting the passphrase in the process command line. On Linux and macOS, Obscura uses a pseudo-terminal with terminal echo disabled to answer 7-Zip's hidden password prompt with the confirmed passphrase and submit it correctly for archive creation, testing and extraction. On Windows, 7-Zip remains attached to the console and asks for the password interactively. The passphrase is not included in the visible process arguments.
+7-Zip is invoked with its password prompt rather than putting the passphrase in the process command line. Obscura supplies the passphrase for archive creation, testing and extraction without exposing it as a command-line argument. On Windows, 7-Zip remains attached to the console and asks for the password interactively.
 
 ### Compression
 
@@ -100,10 +100,6 @@ Keep the manifest and HMAC files with the volumes. Do not edit them manually. Ob
 - Keep multiple backups and periodically test restoration.
 - The number and approximate size of volumes remain visible.
 - Obscura does not delete or modify source files.
-
-## Legacy version
-
-The original Bash script is still available as `obscura.sh`. It retains its original configuration-driven workflow and 64-character passphrase requirement. New users should start with `obscura.py`.
 
 ## License
 
