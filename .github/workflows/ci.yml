@@ -8,11 +8,21 @@ permissions:
 jobs:
   python:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
-      - name: Check Python syntax
-        run: python -m py_compile obscura.py
+      - name: Install Qt system libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 p7zip-full
+      - name: Install desktop dependency
+        run: python -m pip install --upgrade pip PySide6
+      - name: Compile Python sources
+        run: python -m compileall -q obscura.py desktop launch-obscura-desktop.py
+      - name: Instantiate desktop window (headless)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -c "from PySide6.QtWidgets import QApplication, QLineEdit; from desktop.app import ObscuraWindow; app = QApplication([]); window = ObscuraWindow(); assert window.stack.count() == 4; assert set(window.operation_statuses) == {'create', 'verify', 'restore'}; assert len(window.operation_buttons) == 3; assert len(window.findChildren(QLineEdit)) >= 10; print('Desktop UI smoke test OK')"
+      - name: Run real 7-Zip create, verify and restore test
+        run: python -m unittest discover -s tests -v

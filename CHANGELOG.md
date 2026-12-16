@@ -6,4 +6,15 @@ Future entries follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) a
 
 ## [Unreleased]
 
-- No unreleased changes recorded yet.
+### Added
+- Initial Obscura Desktop application built with PySide6.
+- Native dashboard and navigation for create, verify and restore workflows.
+- Background workers for archive operations.
+- Desktop installation guide and dedicated dependency file.
+- CI checks for desktop Python compilation and headless imports.
+
+### Changed
+- Main README now documents both the stable CLI and the desktop development build.
+
+### Compatibility
+- The existing `obscura.py` CLI and Obscura 2.x archive format remain unchanged.
