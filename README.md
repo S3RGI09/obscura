@@ -59,7 +59,7 @@ Obscura accepts any passphrase with at least 3 characters. It asks for the passp
 
 **Security note:** the 3-character minimum is a usability floor, not a recommendation. A short or common passphrase can be guessed. Prefer a long, unique passphrase (ideally 16+ random characters or several randomly selected words) and keep it in a password manager.
 
-7-Zip is invoked with its interactive -p prompt rather than putting the passphrase in the process command line. The passphrase is therefore not included in the visible process arguments.
+7-Zip is invoked with its interactive -p prompt rather than putting the passphrase in the process command line. The passphrase is therefore not included in the visible process arguments. When 7-Zip prompts during creation or testing, enter the exact same passphrase you confirmed in Obscura; the CLI and archive prompt are separate for this release.
 
 ### Compression
 
@@ -107,4 +107,4 @@ The original Bash script is still available as `obscura.sh`. It retains its orig
 
 ## License
 
-GPL-3.0. See LICENSE.
+MIT. See LICENSE.
