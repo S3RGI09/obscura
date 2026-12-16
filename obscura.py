@@ -205,7 +205,7 @@ def run_7zip(binary: str, args: list[str], password: str,
                 prompt_buffer = (prompt_buffer + chunk.decode("utf-8", errors="ignore"))[-512:]
                 lowered = prompt_buffer.lower()
                 if ("password" in lowered and
-                        ("enter" in lowered or "reenter" in lowered or "re-enter" in lowered)):
+                        ("enter" in lowered or "reenter" in lowered or "re-enter" in lowered or "verify" in lowered)):
                     os.write(master, (password + "\\n").encode("utf-8"))
                     prompts_answered += 1
                     prompt_buffer = ""
