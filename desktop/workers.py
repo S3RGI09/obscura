@@ -1,12 +1,72 @@
 """Background operations shared by the Obscura Desktop interface."""
 from __future__ import annotations
 
+import os
+import pty
 import re
+import select
+import subprocess
+import termios
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
 import obscura as core
+
+
+def run_7zip_gui(binary: str, args: list[str], password: str, cwd: Path | None = None) -> None:
+    """Run 7-Zip with a private PTY so GUI launches never depend on stdout/stdin."""
+    if os.name == "nt":
+        raise RuntimeError(
+            "Secure GUI password input on Windows is not implemented yet. "
+            "Use Obscura's command-line interface on Windows for now."
+        )
+
+    command = [binary, *args]
+    if args and args[0] == "a":
+        command.append("-p")
+
+    master, slave = pty.openpty()
+    settings = termios.tcgetattr(slave)
+    settings[3] &= ~termios.ECHO
+    termios.tcsetattr(slave, termios.TCSANOW, settings)
+
+    process = subprocess.Popen(
+        command, cwd=cwd, stdin=slave, stdout=slave, stderr=slave, close_fds=True
+    )
+    os.close(slave)
+    prompt_buffer = ""
+    return_code = None
+    try:
+        while True:
+            ready, _, _ = select.select([master], [], [], 0.1)
+            if ready:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                prompt_buffer = (prompt_buffer + chunk.decode("utf-8", errors="ignore"))[-512:]
+                lowered = prompt_buffer.lower()
+                if (
+                    "password" in lowered
+                    and any(word in lowered for word in ("enter", "reenter", "re-enter", "verify"))
+                ):
+                    os.write(master, (password + "\\n").encode("utf-8"))
+                    prompt_buffer = ""
+            elif process.poll() is not None:
+                break
+        return_code = process.wait()
+    except BaseException:
+        process.terminate()
+        process.wait()
+        raise
+    finally:
+        os.close(master)
+
+    if return_code != 0:
+        raise RuntimeError(f"7-Zip exited with status {return_code}.")
 
 
 class OperationWorker(QThread):
@@ -32,6 +92,9 @@ class OperationWorker(QThread):
             self.succeeded.emit(result)
         except Exception as exc:
             self.failed.emit(str(exc))
+        finally:
+            # Drop our reference to the passphrase as soon as the operation ends.
+            self.options["password"] = ""
 
     def _create(self) -> str:
         o = self.options
@@ -60,15 +123,15 @@ class OperationWorker(QThread):
             args.append(f"-v{volume_arg}")
         args.extend([str(archive), source.name])
         self.progress.emit(f"Encrypting {count:,} files ({core.human_size(total)})…")
-        core.run_7zip(binary, args, o["password"], cwd=source.parent)
+        run_7zip_gui(binary, args, o["password"], cwd=source.parent)
         volumes = core.volume_files(output, archive.name)
         if not volumes:
             raise RuntimeError("7-Zip finished but no archive volumes were found.")
         self.progress.emit(f"Generating SHA-256 checksums for {len(volumes)} volume(s)…")
         core.write_integrity(output, archive.name, volumes, o["password"])
         self.progress.emit("Testing the encrypted archive…")
-        core.run_7zip(binary, ["t", str(volumes[0])], o["password"])
-        return f"Backup created and tested successfully.\n\n{output}\n\n{len(volumes)} volume(s) · {count:,} files"
+        run_7zip_gui(binary, ["t", str(volumes[0])], o["password"])
+        return f"Backup created and tested successfully.\\n\\n{output}\\n\\n{len(volumes)} volume(s) · {count:,} files"
 
     def _verify(self, restore: bool) -> str:
         o = self.options
@@ -78,13 +141,13 @@ class OperationWorker(QThread):
         self.progress.emit("Authenticating the manifest and checking volume hashes…")
         manifest, volumes = core.verify_integrity(folder, o["password"])
         self.progress.emit("Testing the encrypted archive with 7-Zip…")
-        core.run_7zip(core.find_7zip(), ["t", str(volumes[0])], o["password"])
+        run_7zip_gui(core.find_7zip(), ["t", str(volumes[0])], o["password"])
         if not restore:
-            return f"Backup verified successfully.\n\n{manifest.get('archive', 'Archive')}\n{len(volumes)} volume(s) · HMAC-SHA256 and SHA-256 valid"
+            return f"Backup verified successfully.\\n\\n{manifest.get('archive', 'Archive')}\\n{len(volumes)} volume(s) · HMAC-SHA256 and SHA-256 valid"
         destination = Path(o["destination"]).expanduser().resolve()
         if destination.exists() and any(destination.iterdir()):
             raise RuntimeError("The restore destination must be empty.")
         destination.mkdir(parents=True, exist_ok=True)
         self.progress.emit(f"Restoring files to {destination}…")
-        core.run_7zip(core.find_7zip(), ["x", str(volumes[0]), f"-o{destination}", "-y"], o["password"])
-        return f"Restore completed.\n\nFiles extracted to:\n{destination}"
+        run_7zip_gui(core.find_7zip(), ["x", str(volumes[0]), f"-o{destination}", "-y"], o["password"])
+        return f"Restore completed.\\n\\nFiles extracted to:\\n{destination}"
