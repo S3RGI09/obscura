@@ -180,8 +180,15 @@ def run_7zip(binary: str, args: list[str], password: str,
     # keeps the passphrase out of argv and avoids asking the user twice.
     import pty
     import select
+    import termios
 
     master, slave = pty.openpty()
+    # Disable terminal echo before starting 7-Zip so the passphrase is never
+    # written back to the screen by the PTY driver.
+    terminal_settings = termios.tcgetattr(slave)
+    terminal_settings[3] &= ~termios.ECHO
+    termios.tcsetattr(slave, termios.TCSANOW, terminal_settings)
+
     process = subprocess.Popen(
         command, cwd=cwd, stdin=slave, stdout=slave, stderr=slave,
         close_fds=True,
@@ -206,7 +213,7 @@ def run_7zip(binary: str, args: list[str], password: str,
                 lowered = prompt_buffer.lower()
                 if ("password" in lowered and
                         ("enter" in lowered or "reenter" in lowered or "re-enter" in lowered or "verify" in lowered)):
-                    os.write(master, (password + "\\n").encode("utf-8"))
+                    os.write(master, (password + "\n").encode("utf-8"))
                     prompts_answered += 1
                     prompt_buffer = ""
             elif process.poll() is not None:
