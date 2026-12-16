@@ -5,6 +5,7 @@ import os
 import re
 import select
 import subprocess
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
@@ -37,9 +38,15 @@ def run_7zip_gui(binary: str, args: list[str], password: str, cwd: Path | None =
     )
     os.close(slave)
     prompt_buffer = ""
+    output_tail = ""
     return_code = None
+    started = time.monotonic()
     try:
         while True:
+            if time.monotonic() - started > 120:
+                process.kill()
+                process.wait()
+                raise RuntimeError(f"7-Zip did not finish within 120 seconds. Last output: {output_tail[-300:]}")
             ready, _, _ = select.select([master], [], [], 0.1)
             if ready:
                 try:
@@ -48,7 +55,9 @@ def run_7zip_gui(binary: str, args: list[str], password: str, cwd: Path | None =
                     break
                 if not chunk:
                     break
-                prompt_buffer = (prompt_buffer + chunk.decode("utf-8", errors="ignore"))[-512:]
+                decoded = chunk.decode("utf-8", errors="ignore")
+                output_tail = (output_tail + decoded)[-1000:]
+                prompt_buffer = (prompt_buffer + decoded)[-512:]
                 lowered = prompt_buffer.lower()
                 if (
                     "password" in lowered
