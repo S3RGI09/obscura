@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/S3RGI09/obscura/actions/workflows/ci.yml/badge.svg)](https://github.com/S3RGI09/obscura/actions/workflows/ci.yml)
 
-**Encrypted archives. Verifiable backups. A focused terminal workflow.**
+**Encrypted archives. Verifiable backups. A focused workflow for terminal and desktop.**
 
-Obscura is a Python command-line utility for creating, verifying and restoring encrypted 7-Zip archives. It combines AES-256 archive encryption, encrypted filenames, optional compression, split volumes and integrity checks.
+Obscura creates, verifies and restores encrypted 7-Zip archives. It combines AES-256 archive encryption, encrypted filenames, optional compression, split volumes and authenticated integrity checks. Use the original command-line interface or the new native desktop interface under active development.
 
 ![Version](https://img.shields.io/badge/version-2.0.3-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-> Obscura 2.0.3 is the current Python-based release. The application is maintained as a single Python script.
+> The 2.0.3 CLI remains the stable release. Obscura Desktop is an early 2.1 development build and is not yet a stable release.
 
 ## Contents
 
@@ -36,7 +36,9 @@ Obscura is a Python command-line utility for creating, verifying and restoring e
 - SHA-256 checksums for archive volumes.
 - HMAC-SHA256 authentication for the manifest, using a key derived with scrypt.
 - Separate create, verify and restore workflows.
-- No third-party Python packages required.
+- Original interactive CLI retained unchanged.
+- Native PySide6 desktop interface with background archive operations.
+- No third-party Python packages required for the CLI; PySide6 is required for the desktop app.
 
 ## Requirements
 
@@ -65,6 +67,29 @@ Start the application:
 ```bash
 python3 obscura.py
 ```
+
+## Quick start
+
+The stable command-line interface remains available with no third-party Python dependencies:
+
+```bash
+python3 obscura.py
+```
+
+## Desktop interface
+
+Obscura Desktop is a native graphical interface built with PySide6. It reuses the existing archive and integrity routines; it does not replace or modify the stable CLI.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-desktop.txt
+python launch-obscura-desktop.py
+```
+
+On Windows, activate the environment with `.venv\\Scripts\\activate`.
+
+The current development build includes a dashboard, encrypted backup creation, manifest and volume verification, archive testing, and verified restoration. See [desktop/README.md](desktop/README.md) for details.
 
 ## Quick start
 
@@ -127,6 +152,8 @@ Obscura does not delete or modify the original source files.
 
 ## Limitations
 
+- The desktop interface is an early development build. Test it with non-critical data before relying on it for important backups.
+
 - Obscura requires a compatible 7-Zip executable on the system.
 - Volume counts and sizes shown before creation are estimates.
 - Archive encryption does not protect data after it has been extracted.
@@ -138,6 +165,8 @@ MIT. See [LICENSE](LICENSE).
 
 
 ## Project resources
+
+- [Desktop documentation](desktop/README.md)
 
 - [Changelog](CHANGELOG.md)
 - [Contributing guidelines](CONTRIBUTING.md)
