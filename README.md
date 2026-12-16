@@ -1,283 +1,110 @@
-# Obscura
+# Obscura 2.0
 
-**Copias de seguridad cifradas con AES-256, 7-Zip y volúmenes independientes.**
+**A clean, interactive terminal utility for encrypted, verifiable archives.**
 
-Obscura es una herramienta escrita en Bash para crear copias de seguridad cifradas de colecciones de fotografías y otros archivos personales.
+Obscura creates encrypted 7z backups with AES-256, encrypted filenames, optional compression, configurable split volumes and integrity verification.
 
-Utiliza 7-Zip para cifrar los datos, ocultar los nombres de archivos y directorios y dividir las copias de seguridad en volúmenes de tamaño configurable.
+> Version 2.0 is a redesigned Python CLI. The original Bash implementation remains available as `obscura.sh` for existing workflows.
 
-Su objetivo es sencillo: poder utilizar servicios de almacenamiento en la nube sin tener que confiarles el acceso a nuestros archivos personales.
+## Features
 
-## Características
+- Interactive folder browser — choose exactly which directory to protect.
+- Passphrases of **3 characters or more**. No hard-coded 64-character secret.
+- Hidden passphrase input and confirmation.
+- AES-256 encryption through 7-Zip, including encrypted archive headers / filenames.
+- Optional compression, with levels 1–9. Compression can also be disabled.
+- Split archives by volume size (for example 700M, 2G, 4G) or keep one unlimited archive.
+- Pre-flight preview: file count, total data size, compression settings, volume size and estimated number of parts.
+- SHA-256 checksums for every archive volume.
+- HMAC-SHA256 authenticated manifest, with a scrypt-derived key.
+- Verify and restore workflows.
+- No third-party Python packages required.
 
-- **Cifrado AES-256** mediante el formato 7z.
-- **Cifrado de nombres y estructura de directorios** mediante `-mhe=on`.
-- **Sin compresión**, evitando procesamiento innecesario de fotografías y vídeos.
-- **División en volúmenes** de tamaño configurable.
-- **Verificación SHA-256** para detectar corrupción accidental.
-- **Autenticación HMAC-SHA256** para detectar modificaciones del manifiesto de comprobación.
-- **Prueba automática del archivo cifrado** antes de publicar la copia.
-- **Extracción de copias de seguridad** con comprobaciones de integridad.
-- Los archivos originales nunca se modifican ni se eliminan.
+## Requirements
 
-## Requisitos
+- Linux, macOS or Windows with a terminal (the folder picker and terminal styling work best on Linux).
+- Python 3.10+
+- 7-Zip: `7zz` or `7z` available on `PATH`.
 
-Obscura está pensado para sistemas Linux y necesita:
-
-- Bash.
-- 7-Zip (`7zz` o `7z`).
-- Python 3.
-- `sha256sum`.
-- `find`.
-- `sort`.
-- `mktemp`.
-- **Contraseña de 64 caracteres**
-
-En distribuciones basadas en Debian:
+Debian / Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install python3 coreutils findutils
+sudo apt install python3 7zip
 ```
 
-También necesitarás instalar una versión compatible de 7-Zip que proporcione `7zz` o `7z`.
+Depending on your distribution, the executable may be named 7zz or 7z.
 
-## Instalación
-
-Clona el repositorio:
+## Quick start
 
 ```bash
 git clone https://github.com/S3RGI09/obscura.git
-cd Obscura
+cd obscura
+chmod +x obscura.py
+python3 obscura.py
 ```
 
-Dale permisos de ejecución al script:
+The main menu offers:
 
-```bash
-chmod 700 obscura.sh
-```
+1. **Create encrypted archive** — browse to a source folder, configure the archive and review a preview before starting.
+2. **Restore archive** — verify the manifest and volumes, test the archive, then extract to a destination.
+3. **Verify archive** — check HMAC, SHA-256 and the encrypted 7z archive without extracting.
+4. **Exit**.
 
-Ejecuta la herramienta:
+## Encryption options
 
-```bash
-./obscura.sh
-```
+### Passphrase
 
-## Configuración
+Obscura accepts any passphrase with at least 3 characters. It asks for the passphrase without echoing it and asks for confirmation when creating a backup.
 
-Antes de utilizar Obscura, hay que modificar algunos parámetros al principio de `obscura.sh`.
+**Security note:** the 3-character minimum is a usability floor, not a recommendation. A short or common passphrase can be guessed. Prefer a long, unique passphrase (ideally 16+ random characters or several randomly selected words) and keep it in a password manager.
 
-### 1. Directorio de origen
+7-Zip is invoked with its interactive -p prompt rather than putting the passphrase in the process command line. The passphrase is therefore not included in the visible process arguments. When 7-Zip prompts during creation or testing, enter the exact same passphrase you confirmed in Obscura; the CLI and archive prompt are separate for this release.
 
-Indica la carpeta que contiene las fotografías y archivos que quieres respaldar:
+### Compression
 
-```bash
-SOURCE_DIR="/home/USER/Imágenes/"
-```
-Sustituye el texto por tu ruta a tus fotos.
+Choose whether to compress data:
 
-Obscura utilizará esta carpeta para crear el archivo cifrado, sin modificar los originales.
+- **Disabled** — fastest and appropriate for already-compressed photos, videos, archives and many media files.
+- **Enabled** — choose a 1–9 compression level. Higher levels can take considerably longer and use more memory.
 
-### 2. Directorio de salida
+### Volume size
 
-```bash
-OUT_DIR="$SCRIPT_DIR/fotos"
-```
+Choose a maximum size for each archive part, such as 700M, 2G or 4G, or choose `none` for one archive without splitting.
 
-Indica dónde se guardarán los volúmenes cifrados y los manifiestos de integridad.
+The preview estimates the number of parts using the source size. This is an estimate: compression, archive metadata and volume boundaries can change the final count.
 
-Por defecto, se crea una carpeta llamada `fotos` junto al script.
+## Output layout
 
-### 3. Directorio de extracción
-
-```bash
-EXTRACT_DIR="$SCRIPT_DIR/fotos_recuperadas"
-```
-
-Aquí se colocarán los archivos recuperados durante la extracción.
-
-### 4. Nombre del archivo
-
-```bash
-ARCHIVE_NAME="fotos.7z"
-```
-
-Permite modificar el nombre base del archivo generado.
-
-### 5. Tamaño de los volúmenes
-
-```bash
-VOLUME_SIZE="3900m"
-```
-
-Determina el tamaño máximo aproximado de cada volumen.
-
-| Parámetro | Tamaño aproximado |
-|---|---:|
-| `500m` | 500 MiB |
-| `1000m` | 1 GiB |
-| `2000m` | 2 GiB |
-| `3900m` | 3,81 GiB |
-| `4000m` | 3,91 GiB |
-
-El valor predeterminado es `3900m`, manteniendo cada volumen por debajo de 4 GiB.
-
-### 6. Contraseña
-
-La implementación actual utiliza una contraseña de 64 caracteres:
-
-```bash
-PASSWORD="$(cat <<'OBSCURA_PASSWORD'
-TU_CONTRASEÑA_AQUI
-OBSCURA_PASSWORD
-)"
-```
-
-Sustituye el texto de ejemplo por una contraseña aleatoria generada con un gestor de contraseñas **de 64 caracteres**.
-
-**Advertencia de seguridad:**
-
-- La implementación actual pasa la contraseña a 7-Zip mediante un argumento de línea de comandos. Puede ser visible temporalmente para otros procesos con permisos suficientes.
-- Guarda una copia segura de la contraseña. Sin ella no podrás recuperar tus archivos.
-
-## Funcionamiento
-
-Obscura sigue un proceso de creación y verificación antes de publicar una copia de seguridad.
-
-### 1. Prueba previa
-
-Antes de procesar las fotografías, crea un pequeño archivo de prueba cifrado y comprueba que puede abrirse correctamente.
-
-Si la prueba falla, cancela la creación principal.
-
-### 2. Creación del archivo cifrado
-
-Utiliza 7-Zip con los siguientes parámetros:
-
-```bash
--m0=Copy
--mx=0
--mhe=on
--v3900m
-```
-
-Su significado:
-
-- `-m0=Copy`: desactiva la compresión.
-- `-mx=0`: establece el nivel de compresión a cero.
-- `-mhe=on`: cifra también los encabezados, incluidos los nombres.
-- `-v3900m`: divide el archivo en volúmenes de 3900 MiB.
-
-El formato 7z utiliza AES-256 para el cifrado.
-
-### 3. Manifiestos de integridad
-
-Una vez creado el archivo, se generan dos manifiestos:
-
-**SHA256SUMS**
-
-Contiene los hashes SHA-256 de todos los volúmenes.
-
-Permite detectar modificaciones o corrupción de los archivos.
-
-**HMAC-SHA256SUMS**
-
-Contiene un código de autenticación HMAC-SHA256 del manifiesto SHA-256, utilizando la contraseña como clave.
-
-Permite detectar modificaciones no autorizadas del manifiesto.
-
-### 4. Verificación
-
-Obscura comprueba:
-
-1. Que todos los volúmenes estén presentes.
-2. Que los hashes SHA-256 sean correctos.
-3. Que el HMAC sea válido.
-4. Que 7-Zip pueda probar el archivo cifrado.
-
-Solo después de superar las comprobaciones mueve los archivos a la carpeta de salida definitiva.
-
-Si algo falla, conserva el directorio temporal para facilitar el diagnóstico.
-
-### 5. Extracción
-
-Durante la recuperación, Obscura:
-
-1. Comprueba que están todos los volúmenes.
-2. Verifica el HMAC.
-3. Comprueba los hashes SHA-256.
-4. Prueba el archivo cifrado con 7-Zip.
-5. Extrae los archivos en el directorio configurado.
-
-## Menú principal
-
-Al ejecutar el programa aparece el siguiente menú:
+A typical backup folder looks like:
 
 ```text
-======================================
-              OBSCURA
-======================================
-
-1) Crear archivo cifrado
-2) Extraer archivo
-3) Verificar archivo
-4) Salir
-```
-
-**Crear archivo cifrado:** genera una copia de seguridad desde el directorio de origen.
-
-**Extraer archivo:** verifica la copia y recupera su contenido.
-
-**Verificar archivo:** comprueba los volúmenes, los manifiestos y el archivo cifrado sin extraerlo.
-
-**Salir:** cierra el programa.
-
-## Estructura de salida
-
-Una copia de seguridad puede tener una estructura similar a esta:
-
-```text
-fotos/
-├── fotos.7z.001
-├── fotos.7z.002
-├── fotos.7z.003
-├── fotos.7z.004
+obscura-backup/
+├── photos-backup.7z.001
+├── photos-backup.7z.002
 ├── ...
-├── SHA256SUMS
-└── HMAC-SHA256SUMS
+├── OBSCURA-MANIFEST.json
+└── OBSCURA-MANIFEST.hmac
 ```
 
-El número de volúmenes dependerá del tamaño de los archivos originales.
+The manifest records each volume's filename, size and SHA-256 digest. The HMAC authenticates the manifest using a key derived from the passphrase with scrypt.
 
-## Consideraciones de seguridad
+Keep the manifest and HMAC files with the volumes. Do not edit them manually. Obscura verifies the HMAC before trusting the manifest, then checks each volume's size and SHA-256 digest.
 
-Obscura está diseñado para proteger archivos almacenados en servicios de nube que no necesariamente consideramos de confianza.
+## Important security and recovery notes
 
-Sin embargo, el cifrado no elimina todos los riesgos:
+- **Do not lose your passphrase.** Without it, the encrypted archive cannot be restored.
+- Keep a second copy of the passphrase somewhere safe and separate from the backup.
+- A 3-character passphrase is accepted because the application allows it, but it is not suitable protection for sensitive data.
+- Archive encryption does not protect files while they are open on your computer.
+- Keep multiple backups and periodically test restoration.
+- The number and approximate size of volumes remain visible.
+- Obscura does not delete or modify source files.
 
-- Protege la contraseña y conserva una copia independiente.
-- No subas la contraseña junto a los volúmenes cifrados.
-- Mantén el sistema local protegido frente a malware.
-- Conserva copias adicionales de los archivos importantes.
-- Ten en cuenta que el tamaño y el número de volúmenes siguen siendo visibles.
-- Guarda una copia independiente de los manifiestos si quieres disponer de una referencia de integridad externa.
+## Legacy version
 
-Obscura no protege frente a un ordenador comprometido mientras se cifran o descifran los archivos.
+The original Bash script is still available as `obscura.sh`. It retains its original configuration-driven workflow and 64-character passphrase requirement. New users should start with `obscura.py`.
 
-## Mi experiencia personal
+## License
 
-Desarrollé Obscura por una necesidad bastante concreta.
-
-Utilizo este script para subir copias de seguridad de mis fotografías personales a **TeraBox**, aprovechando el terabyte de almacenamiento gratuito que ofrece el servicio.
-
-Sin embargo, no me fío especialmente de TeraBox a la hora de confiarle mis archivos personales. No quería que un proveedor de almacenamiento en la nube tuviese acceso a mis fotografías, nombres de archivos o estructura de directorios.
-
-Por eso decidí cifrarlo todo localmente antes de subirlo.
-
-De esta manera, TeraBox únicamente recibe volúmenes cifrados, sin acceso directo al contenido original.
-
-Esta es la razón principal por la que desarrollé Obscura: **aprovechar el almacenamiento gratuito en la nube sin renunciar al control sobre la privacidad de mis copias de seguridad.**
-
-## Licencia
-
-Este proyecto se distribuye bajo la licencia GPL. Consulta el archivo `LICENSE` para conocer sus condiciones.
+MIT. See LICENSE.
