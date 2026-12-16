@@ -133,7 +133,7 @@ def parse_volume(raw: str) -> tuple[str | None, int | None]:
     if not match:
         raise ValueError("Use a size such as 700M, 2G, 4GiB, or 'none'.")
     amount, unit = float(match.group(1)), match.group(2)
-    power = 1000 if unit in ("kb", "mb", "gb", "tb") else 1024
+    power = 1024  # 7-Zip volume suffixes use binary units
     multiplier = {"b": 1, "k": power, "m": power**2, "g": power**3, "t": power**4}[unit[0]]
     size = int(amount * multiplier)
     if size < 1:
