@@ -67,6 +67,7 @@ class ObscuraWindow(QMainWindow):
         self.worker: OperationWorker | None = None
         self.operation_statuses: dict[str, QLabel] = {}
         self.operation_buttons: list[QPushButton] = []
+        self.secret_fields: list[QLineEdit] = []
         root = QWidget(objectName="root")
         self.setCentralWidget(root)
         outer = QHBoxLayout(root)
@@ -190,12 +191,15 @@ class ObscuraWindow(QMainWindow):
             volume.addItems(["none", "700M", "2G", "4G"])
             add_row(row, "Maximum volume size", "volume", volume); row += 1
             password = QLineEdit(); password.setEchoMode(QLineEdit.EchoMode.Password); password.setPlaceholderText("Long, unique passphrase")
+            self.secret_fields.append(password)
             add_row(row, "Passphrase", "password", password); row += 1
             confirm = QLineEdit(); confirm.setEchoMode(QLineEdit.EchoMode.Password); confirm.setPlaceholderText("Repeat passphrase")
+            self.secret_fields.append(confirm)
             add_row(row, "Confirm passphrase", "confirm", confirm); row += 1
         else:
             path_field(row, "Backup folder", "folder"); row += 1
             password = QLineEdit(); password.setEchoMode(QLineEdit.EchoMode.Password); password.setPlaceholderText("Backup passphrase")
+            self.secret_fields.append(password)
             add_row(row, "Passphrase", "password", password); row += 1
             if operation == "restore":
                 path_field(row, "Restore destination", "destination"); row += 1
@@ -269,10 +273,19 @@ class ObscuraWindow(QMainWindow):
 
     def finish_operation(self, status_label: QLabel, success: bool, message: str):
         status_label.setText("Completed." if success else "Operation failed.")
+        for field in self.secret_fields:
+            field.clear()
         if success:
             QMessageBox.information(self, "Obscura · Complete", message)
         else:
             QMessageBox.critical(self, "Obscura · Error", message)
+
+    def closeEvent(self, event):
+        if self.worker is not None and self.worker.isRunning():
+            QMessageBox.warning(self, "Operation in progress", "Wait for the current archive operation to finish before closing Obscura.")
+            event.ignore()
+            return
+        event.accept()
 
 
 def main() -> int:
