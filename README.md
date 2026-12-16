@@ -28,21 +28,21 @@ Obscura creates encrypted 7z backups with AES-256, encrypted filenames, optional
 
 Debian / Ubuntu:
 
-\`\`\`bash
+```bash
 sudo apt update
 sudo apt install python3 7zip
-\`\`\`
+```
 
 Depending on your distribution, the executable may be named 7zz or 7z.
 
 ## Quick start
 
-\`\`\`bash
+```bash
 git clone https://github.com/S3RGI09/obscura.git
 cd obscura
 chmod +x obscura.py
 python3 obscura.py
-\`\`\`
+```
 
 The main menu offers:
 
@@ -78,14 +78,14 @@ The preview estimates the number of parts using the source size. This is an esti
 
 A typical backup folder looks like:
 
-\`\`\`text
+```text
 obscura-backup/
 ├── photos-backup.7z.001
 ├── photos-backup.7z.002
 ├── ...
 ├── OBSCURA-MANIFEST.json
 └── OBSCURA-MANIFEST.hmac
-\`\`\`
+```
 
 The manifest records each volume's filename, size and SHA-256 digest. The HMAC authenticates the manifest using a key derived from the passphrase with scrypt.
 
