@@ -23,6 +23,6 @@ jobs:
       - name: Instantiate desktop window (headless)
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -c "from PySide6.QtWidgets import QApplication; from desktop.app import ObscuraWindow; app = QApplication([]); window = ObscuraWindow(); print('Desktop UI smoke test OK')"
+        run: python -c "from PySide6.QtWidgets import QApplication, QLineEdit; from desktop.app import ObscuraWindow; app = QApplication([]); window = ObscuraWindow(); assert window.stack.count() == 4; assert set(window.operation_statuses) == {'create', 'verify', 'restore'}; assert len(window.operation_buttons) == 3; assert len(window.findChildren(QLineEdit)) >= 10; print('Desktop UI smoke test OK')"
       - name: Run real 7-Zip create, verify and restore test
         run: python -m unittest discover -s tests -v
