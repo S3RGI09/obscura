@@ -65,6 +65,8 @@ class ObscuraWindow(QMainWindow):
         self.resize(1120, 740)
         self.setMinimumSize(900, 620)
         self.worker: OperationWorker | None = None
+        self.operation_statuses: dict[str, QLabel] = {}
+        self.operation_buttons: list[QPushButton] = []
         root = QWidget(objectName="root")
         self.setCentralWidget(root)
         outer = QHBoxLayout(root)
@@ -200,13 +202,15 @@ class ObscuraWindow(QMainWindow):
 
         layout.addLayout(fields)
         layout.addSpacing(8)
-        self.operation_status = QLabel("Ready. Select the required folders and options.", objectName="muted")
-        self.operation_status.setWordWrap(True)
-        layout.addWidget(self.operation_status)
+        operation_status = QLabel("Ready. Select the required folders and options.", objectName="muted")
+        operation_status.setWordWrap(True)
+        self.operation_statuses[operation] = operation_status
+        layout.addWidget(operation_status)
         layout.addStretch(1)
         run = QPushButton({"create": "Encrypt and create backup", "verify": "Verify archive", "restore": "Verify and restore"}[operation], objectName="primary")
         run.setMinimumHeight(44)
         run.clicked.connect(lambda: self.start_operation(operation, widgets, run))
+        self.operation_buttons.append(run)
         layout.addWidget(run)
         return page
 
@@ -225,11 +229,17 @@ class ObscuraWindow(QMainWindow):
             return ""
 
         password = value("password")
+        if self.worker is not None:
+            QMessageBox.information(self, "Operation in progress", "Wait for the current archive operation to finish.")
+            return
         if not password:
             QMessageBox.warning(self, "Passphrase required", "Enter the archive passphrase to continue.")
             return
         options = {key: value(key) for key in widgets}
         if operation == "create":
+            if len(password) < 3:
+                QMessageBox.warning(self, "Passphrase too short", "Obscura requires at least 3 characters. Use a much longer passphrase for real backups.")
+                return
             if password != value("confirm"):
                 QMessageBox.warning(self, "Passphrases do not match", "Check both passphrase fields.")
                 return
@@ -241,17 +251,24 @@ class ObscuraWindow(QMainWindow):
                 QMessageBox.warning(self, "Folder required", f"Choose a folder for {key}.")
                 return
         options.pop("confirm", None)
-        self.operation_status.setText("Starting…")
-        button.setEnabled(False)
+        status_label = self.operation_statuses[operation]
+        status_label.setText("Starting…")
+        for operation_button in self.operation_buttons:
+            operation_button.setEnabled(False)
         self.worker = OperationWorker(operation, **options)
-        self.worker.progress.connect(self.operation_status.setText)
-        self.worker.succeeded.connect(lambda message: self.finish_operation(button, True, message))
-        self.worker.failed.connect(lambda message: self.finish_operation(button, False, message))
+        self.worker.progress.connect(status_label.setText)
+        self.worker.succeeded.connect(lambda message: self.finish_operation(status_label, True, message))
+        self.worker.failed.connect(lambda message: self.finish_operation(status_label, False, message))
+        self.worker.finished.connect(self.clear_worker)
         self.worker.start()
 
-    def finish_operation(self, button: QPushButton, success: bool, message: str):
-        button.setEnabled(True)
-        self.operation_status.setText("Completed." if success else "Operation failed.")
+    def clear_worker(self):
+        self.worker = None
+        for operation_button in self.operation_buttons:
+            operation_button.setEnabled(True)
+
+    def finish_operation(self, status_label: QLabel, success: bool, message: str):
+        status_label.setText("Completed." if success else "Operation failed.")
         if success:
             QMessageBox.information(self, "Obscura · Complete", message)
         else:
