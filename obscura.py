@@ -261,7 +261,8 @@ def encrypt(binary: str) -> None:
         except ValueError as exc:
             status("ERROR", str(exc), RED)
 
-    output = Path(ask("Output directory", str(Path.cwd() / "obscura-backup"))).expanduser().resolve()
+    default_output = source.parent / f"{source.name}-obscura-backup"
+    output = Path(ask("Output directory", str(default_output))).expanduser().resolve()
     archive_name = ask("Archive name (without extension)", source.name.replace(" ", "-") + "-backup")
     archive_name = re.sub(r"[^A-Za-z0-9._-]", "-", archive_name).strip(".-")
     if not archive_name:
