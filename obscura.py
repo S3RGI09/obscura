@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 MANIFEST = "OBSCURA-MANIFEST.json"
 SIGNATURE = "OBSCURA-MANIFEST.hmac"
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 1 << 14, 8, 1
