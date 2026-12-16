@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Generated encrypted archives and integrity manifests
+*.7z
+*.7z.*
+OBSCURA-MANIFEST.json
+OBSCURA-MANIFEST.hmac
+
+# Local/editor files
+.DS_Store
+.vscode/
+.idea/
