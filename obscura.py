@@ -169,7 +169,7 @@ def run_7zip(binary: str, args: list[str], password: str,
     result = subprocess.run(
         [binary, *args, "-p"],
         cwd=cwd,
-        input=(password + "\\n").encode("utf-8"),
+        input=(password + "\n").encode("utf-8"),
     )
     if result.returncode != 0:
         raise RuntimeError(f"7-Zip exited with status {result.returncode}.")
