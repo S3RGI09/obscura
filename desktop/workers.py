@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 import os
-import pty
 import re
 import select
 import subprocess
-import termios
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
@@ -21,6 +19,9 @@ def run_7zip_gui(binary: str, args: list[str], password: str, cwd: Path | None =
             "Secure GUI password input on Windows is not implemented yet. "
             "Use Obscura's command-line interface on Windows for now."
         )
+
+    import pty
+    import termios
 
     command = [binary, *args]
     if args and args[0] == "a":
